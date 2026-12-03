@@ -22,3 +22,20 @@ def format_auth_failure(
         f"{stamp} {host} sshd[{pid}]: "
         f"Failed password for {user} from {ip} port {port} ssh2"
     )
+
+
+def format_access_line(
+    when: datetime,
+    ip: str,
+    method: str,
+    path: str,
+    status: int,
+    size: int,
+    user_agent: str,
+) -> str:
+    """Return one nginx 'combined' format access log line."""
+    stamp = when.strftime("%d/%b/%Y:%H:%M:%S %z")
+    return (
+        f'{ip} - - [{stamp}] "{method} {path} HTTP/1.1" '
+        f'{status} {size} "-" "{user_agent}"'
+    )

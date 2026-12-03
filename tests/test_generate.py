@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from logsleuth.generate import format_auth_failure, make_rng
+from logsleuth.generate import format_access_line, format_auth_failure, make_rng
 
 
 def test_same_seed_gives_same_numbers() -> None:
@@ -21,4 +21,17 @@ def test_format_auth_failure_matches_design_example() -> None:
     assert line == (
         "2026-11-08T03:14:07.512340+00:00 web-1 sshd[21873]: "
         "Failed password for root from 203.0.113.50 port 51822 ssh2"
+    )
+
+
+def test_format_access_line_matches_design_example() -> None:
+    when = datetime(2026, 11, 8, 3, 14, 7, tzinfo=UTC)
+    ua = (
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/120.0 Safari/537.36"
+    )
+    line = format_access_line(when, "192.0.2.10", "GET", "/index.html", 200, 1024, ua)
+    assert line == (
+        '192.0.2.10 - - [08/Nov/2026:03:14:07 +0000] "GET /index.html HTTP/1.1" '
+        '200 1024 "-" "' + ua + '"'
     )
