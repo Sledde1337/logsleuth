@@ -1,5 +1,5 @@
 import random
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 
@@ -39,3 +39,19 @@ def format_access_line(
         f'{ip} - - [{stamp}] "{method} {path} HTTP/1.1" '
         f'{status} {size} "-" "{user_agent}"'
     )
+
+
+def brute_force_lines(rng: random.Random) -> list[str]:
+    """Return the 60 failed-login lines of the SSH brute-force attack."""
+    start = datetime(2026, 11, 8, 2, 10, 0, tzinfo=UTC)
+    return [
+        format_auth_failure(
+            start + timedelta(seconds=i * 5, microseconds=rng.randrange(1_000_000)),
+            "web-1",
+            rng.randrange(1000, 30000),
+            "root",
+            "203.0.113.50",
+            rng.randrange(1024, 65536),
+        )
+        for i in range(60)
+    ]

@@ -1,6 +1,11 @@
 from datetime import UTC, datetime
 
-from logsleuth.generate import format_access_line, format_auth_failure, make_rng
+from logsleuth.generate import (
+    brute_force_lines,
+    format_access_line,
+    format_auth_failure,
+    make_rng,
+)
 
 
 def test_same_seed_gives_same_numbers() -> None:
@@ -35,3 +40,10 @@ def test_format_access_line_matches_design_example() -> None:
         '192.0.2.10 - - [08/Nov/2026:03:14:07 +0000] "GET /index.html HTTP/1.1" '
         '200 1024 "-" "' + ua + '"'
     )
+
+
+def test_brute_force_lines_match_design() -> None:
+    lines = brute_force_lines(make_rng(42))
+    assert len(lines) == 60
+    assert all("Failed password for root from 203.0.113.50" in line for line in lines)
+    assert lines == brute_force_lines(make_rng(42))
