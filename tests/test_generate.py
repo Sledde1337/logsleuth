@@ -5,6 +5,7 @@ from logsleuth.generate import (
     format_access_line,
     format_auth_failure,
     make_rng,
+    spraying_lines,
 )
 
 
@@ -47,3 +48,13 @@ def test_brute_force_lines_match_design() -> None:
     assert len(lines) == 60
     assert all("Failed password for root from 203.0.113.50" in line for line in lines)
     assert lines == brute_force_lines(make_rng(42))
+
+
+def test_spraying_lines_match_design() -> None:
+    lines = spraying_lines(make_rng(42))
+    assert len(lines) == 40
+    assert all("from 198.51.100.23 " in line for line in lines)
+    assert (
+        len({line.split("Failed password for ")[1].split()[0] for line in lines}) == 20
+    )
+    assert lines == spraying_lines(make_rng(42))

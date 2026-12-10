@@ -55,3 +55,43 @@ def brute_force_lines(rng: random.Random) -> list[str]:
         )
         for i in range(60)
     ]
+
+
+SPRAY_USERS = (
+    "admin",
+    "test",
+    "guest",
+    "ubuntu",
+    "oracle",
+    "postgres",
+    "git",
+    "ftp",
+    "user",
+    "deploy",
+    "jenkins",
+    "backup",
+    "mysql",
+    "www",
+    "support",
+    "pi",
+    "ec2-user",
+    "demo",
+    "dev",
+    "operator",
+)
+
+
+def spraying_lines(rng: random.Random) -> list[str]:
+    """Return the 40 failed-login lines of the password-spraying attack."""
+    start = datetime(2026, 11, 8, 3, 0, 0, tzinfo=UTC)
+    return [
+        format_auth_failure(
+            start + timedelta(seconds=n * 40, microseconds=rng.randrange(1_000_000)),
+            "web-1",
+            rng.randrange(1000, 30000),
+            user,
+            "198.51.100.23",
+            rng.randrange(1024, 65536),
+        )
+        for n, user in enumerate(u for u in SPRAY_USERS for _ in range(2))
+    ]
