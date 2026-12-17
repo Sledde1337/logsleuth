@@ -81,6 +81,30 @@ SPRAY_USERS = (
 )
 
 
+SCAN_PATHS = (
+    "/admin",
+    "/.env",
+    "/wp-login.php",
+    "/phpmyadmin",
+    "/.git/config",
+    "/backup.zip",
+    "/config.php",
+    "/server-status",
+    "/xmlrpc.php",
+    "/login",
+    "/administrator",
+    "/wp-admin",
+    "/.aws/credentials",
+    "/db.sql",
+    "/test.php",
+    "/shell.php",
+    "/console",
+    "/api/v1/users",
+    "/old",
+    "/setup.php",
+)
+
+
 def spraying_lines(rng: random.Random) -> list[str]:
     """Return the 40 failed-login lines of the password-spraying attack."""
     start = datetime(2026, 11, 8, 3, 0, 0, tzinfo=UTC)
@@ -94,4 +118,38 @@ def spraying_lines(rng: random.Random) -> list[str]:
             rng.randrange(1024, 65536),
         )
         for n, user in enumerate(u for u in SPRAY_USERS for _ in range(2))
+    ]
+
+
+def scanning_lines(rng: random.Random) -> list[str]:
+    """Return the 80 not-found requests of the web-scanning attack."""
+    start = datetime(2026, 11, 8, 4, 0, 0, tzinfo=UTC)
+    return [
+        format_access_line(
+            start + timedelta(seconds=i * 3, microseconds=rng.randrange(1_000_000)),
+            "192.0.2.77",
+            "GET",
+            SCAN_PATHS[i % len(SCAN_PATHS)],
+            404,
+            rng.randrange(150, 200),
+            "Mozilla/5.0 (compatible; scanner)",
+        )
+        for i in range(80)
+    ]
+
+
+def odd_agent_lines(rng: random.Random) -> list[str]:
+    """Return the 15 requests made with the sqlmap user agent."""
+    start = datetime(2026, 11, 8, 5, 0, 0, tzinfo=UTC)
+    return [
+        format_access_line(
+            start + timedelta(seconds=i * 40, microseconds=rng.randrange(1_000_000)),
+            "198.51.100.99",
+            "GET",
+            "/index.html",
+            200,
+            rng.randrange(500, 2000),
+            "sqlmap/1.7",
+        )
+        for i in range(15)
     ]

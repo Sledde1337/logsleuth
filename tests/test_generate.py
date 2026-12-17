@@ -5,6 +5,8 @@ from logsleuth.generate import (
     format_access_line,
     format_auth_failure,
     make_rng,
+    odd_agent_lines,
+    scanning_lines,
     spraying_lines,
 )
 
@@ -58,3 +60,18 @@ def test_spraying_lines_match_design() -> None:
         len({line.split("Failed password for ")[1].split()[0] for line in lines}) == 20
     )
     assert lines == spraying_lines(make_rng(42))
+
+
+def test_scanning_lines_match_design() -> None:
+    lines = scanning_lines(make_rng(42))
+    assert len(lines) == 80
+    assert all(line.startswith("192.0.2.77 ") for line in lines)
+    assert all('" 404 ' in line for line in lines)
+    assert lines == scanning_lines(make_rng(42))
+
+
+def test_odd_agent_lines_match_design() -> None:
+    lines = odd_agent_lines(make_rng(42))
+    assert len(lines) == 15
+    assert all(line.endswith('"sqlmap/1.7"') for line in lines)
+    assert lines == odd_agent_lines(make_rng(42))
