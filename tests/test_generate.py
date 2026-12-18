@@ -5,6 +5,8 @@ from logsleuth.generate import (
     format_access_line,
     format_auth_failure,
     make_rng,
+    normal_access_lines,
+    normal_auth_lines,
     odd_agent_lines,
     scanning_lines,
     spraying_lines,
@@ -75,3 +77,19 @@ def test_odd_agent_lines_match_design() -> None:
     assert len(lines) == 15
     assert all(line.endswith('"sqlmap/1.7"') for line in lines)
     assert lines == odd_agent_lines(make_rng(42))
+
+
+def test_normal_auth_lines_are_successful_logins() -> None:
+    lines = normal_auth_lines(make_rng(42))
+    assert len(lines) == 100
+    assert all("Accepted password for " in line for line in lines)
+    assert all("203.0.113.50" not in line for line in lines)
+    assert lines == normal_auth_lines(make_rng(42))
+
+
+def test_normal_access_lines_have_no_attack_traffic() -> None:
+    lines = normal_access_lines(make_rng(42))
+    assert len(lines) == 500
+    assert all('" 200 ' in line for line in lines)
+    assert not any("sqlmap" in line for line in lines)
+    assert lines == normal_access_lines(make_rng(42))

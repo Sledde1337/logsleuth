@@ -105,6 +105,25 @@ SCAN_PATHS = (
 )
 
 
+NORMAL_USERS = ("alice", "bob", "carol", "dave", "erin")
+NORMAL_IPS = (
+    "192.0.2.10",
+    "192.0.2.11",
+    "192.0.2.12",
+    "203.0.113.10",
+    "203.0.113.11",
+    "203.0.113.12",
+)
+NORMAL_PATHS = ("/", "/index.html", "/about", "/products", "/contact", "/style.css")
+BROWSER_AGENTS = (
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/120.0 Safari/537.36",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_1) AppleWebKit/605.1.15 "
+    "(KHTML, like Gecko) Version/17.1 Safari/605.1.15",
+)
+
+
 def spraying_lines(rng: random.Random) -> list[str]:
     """Return the 40 failed-login lines of the password-spraying attack."""
     start = datetime(2026, 11, 8, 3, 0, 0, tzinfo=UTC)
@@ -152,4 +171,48 @@ def odd_agent_lines(rng: random.Random) -> list[str]:
             "sqlmap/1.7",
         )
         for i in range(15)
+    ]
+
+
+def format_auth_success(
+    when: datetime, host: str, pid: int, user: str, ip: str, port: int
+) -> str:
+    """Return one sshd 'Accepted password' line in rsyslog ISO 8601 format."""
+    stamp = when.isoformat(timespec="microseconds")
+    return (
+        f"{stamp} {host} sshd[{pid}]: "
+        f"Accepted password for {user} from {ip} port {port} ssh2"
+    )
+
+
+def normal_auth_lines(rng: random.Random) -> list[str]:
+    """Return 100 successful logins spread over 2026-11-08 (UTC)."""
+    start = datetime(2026, 11, 8, 0, 0, 0, tzinfo=UTC)
+    return [
+        format_auth_success(
+            start + timedelta(seconds=rng.randrange(86_400)),
+            "web-1",
+            rng.randrange(1000, 30000),
+            rng.choice(NORMAL_USERS),
+            rng.choice(NORMAL_IPS),
+            rng.randrange(1024, 65536),
+        )
+        for _ in range(100)
+    ]
+
+
+def normal_access_lines(rng: random.Random) -> list[str]:
+    """Return 500 ordinary browser requests spread over 2026-11-08 (UTC)."""
+    start = datetime(2026, 11, 8, 0, 0, 0, tzinfo=UTC)
+    return [
+        format_access_line(
+            start + timedelta(seconds=rng.randrange(86_400)),
+            rng.choice(NORMAL_IPS),
+            "GET",
+            rng.choice(NORMAL_PATHS),
+            200,
+            rng.randrange(500, 5000),
+            rng.choice(BROWSER_AGENTS),
+        )
+        for _ in range(500)
     ]
