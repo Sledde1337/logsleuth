@@ -5,7 +5,15 @@ from pathlib import Path
 
 def generate_logs(seed: int, out_dir: Path) -> None:
     """Write auth.log and access.log to out_dir; the same seed gives the same files."""
-    raise NotImplementedError
+    rng = make_rng(seed)
+    auth = sorted(brute_force_lines(rng) + spraying_lines(rng) + normal_auth_lines(rng))
+    access = sorted(
+        scanning_lines(rng) + odd_agent_lines(rng) + normal_access_lines(rng),
+        key=_access_time,
+    )
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "auth.log").write_text("\n".join(auth) + "\n", encoding="utf-8")
+    (out_dir / "access.log").write_text("\n".join(access) + "\n", encoding="utf-8")
 
 
 def make_rng(seed: int) -> random.Random:
@@ -216,3 +224,9 @@ def normal_access_lines(rng: random.Random) -> list[str]:
         )
         for _ in range(500)
     ]
+
+
+def _access_time(line: str) -> datetime:
+    """Return the timestamp of an nginx combined-format line."""
+    stamp = line.split("[", 1)[1].split("]", 1)[0]
+    return datetime.strptime(stamp, "%d/%b/%Y:%H:%M:%S %z")

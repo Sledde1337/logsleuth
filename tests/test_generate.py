@@ -1,9 +1,11 @@
 from datetime import UTC, datetime
+from pathlib import Path
 
 from logsleuth.generate import (
     brute_force_lines,
     format_access_line,
     format_auth_failure,
+    generate_logs,
     make_rng,
     normal_access_lines,
     normal_auth_lines,
@@ -93,3 +95,22 @@ def test_normal_access_lines_have_no_attack_traffic() -> None:
     assert all('" 200 ' in line for line in lines)
     assert not any("sqlmap" in line for line in lines)
     assert lines == normal_access_lines(make_rng(42))
+
+
+def test_generate_logs_writes_both_files(tmp_path: Path) -> None:
+    out = tmp_path / "out"
+    generate_logs(42, out)
+    auth = (out / "auth.log").read_text(encoding="utf-8").splitlines()
+    access = (out / "access.log").read_text(encoding="utf-8").splitlines()
+    assert len(auth) == 200
+    assert len(access) == 595
+    assert auth == sorted(auth)
+
+
+def test_generate_logs_is_reproducible(tmp_path: Path) -> None:
+    first = tmp_path / "a"
+    second = tmp_path / "b"
+    generate_logs(7, first)
+    generate_logs(7, second)
+    for name in ("auth.log", "access.log"):
+        assert (first / name).read_bytes() == (second / name).read_bytes()
